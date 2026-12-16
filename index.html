@@ -1,0 +1,284 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>THE ART WALL</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101116;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:25px 18px;text-align:center;
+ border-bottom:1px solid #30333b;
+}
+.logo{font-size:35px;font-weight:900;letter-spacing:5px}
+.logo span{color:#b8ff35}
+.tagline{color:#aaa;margin-top:9px;font-size:12px;letter-spacing:2px}
+.hero{text-align:center;padding:30px 15px}
+.hero h1{font-size:30px;margin:0 0 12px}
+.hero p{color:#aaa;font-size:14px}
+.stats{
+ display:flex;justify-content:center;gap:30px;
+ margin:24px 0;flex-wrap:wrap;
+}
+.stat strong{display:block;color:#b8ff35;font-size:23px}
+.stat small{color:#aaa}
+main{max-width:1000px;margin:auto;padding:15px}
+.wall{
+ display:grid;grid-template-columns:repeat(10,1fr);
+ gap:4px;
+}
+.tile{
+ aspect-ratio:1;background:#292d36;border:1px solid #414650;
+ border-radius:5px;overflow:hidden;position:relative;
+ cursor:pointer;display:flex;align-items:center;
+ justify-content:center;color:#b8ff35;
+ font-size:12px;font-weight:bold;
+}
+.tile img{width:100%;height:100%;object-fit:cover}
+.tile.owned{border-color:#505966}
+.tile.selected{outline:3px solid #b8ff35;outline-offset:-3px}
+.panel{
+ margin:25px 0;background:#1b1e25;
+ border:1px solid #343943;border-radius:14px;
+ padding:20px;
+}
+.panel h2{margin-top:0}
+.muted{color:#a5aab4;font-size:13px}
+.price{font-size:30px;font-weight:bold;color:#b8ff35}
+input,button{
+ width:100%;padding:13px;margin:7px 0;
+ border-radius:8px;border:1px solid #414650;
+ background:#101116;color:white;font-size:15px;
+}
+button{
+ background:#b8ff35;color:#101116;
+ border:0;font-weight:bold;cursor:pointer;
+}
+button.secondary{background:#343943;color:white}
+button:disabled{opacity:.4;cursor:not-allowed}
+.preview{max-width:100%;max-height:220px;display:none;margin:12px auto;border-radius:8px}
+.history{padding:12px 0;border-bottom:1px solid #343943;font-size:13px}
+footer{text-align:center;padding:30px;color:#777;font-size:12px}
+@media(max-width:500px){
+ .wall{grid-template-columns:repeat(5,1fr);gap:5px}
+ .hero h1{font-size:25px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">THE <span>ART</span> WALL</div>
+ <div class="tagline">CLAIM IT. CREATE IT. DEFEND IT.</div>
+</header>
+
+<section class="hero">
+ <h1>YOUR SPACE ON THE WALL.</h1>
+ <p>Buy a tile. Display your art. Defend your spot.</p>
+ <div class="stats">
+  <div class="stat"><strong>100,000</strong><small>Planned tiles</small></div>
+  <div class="stat"><strong>$5</strong><small>Starting price</small></div>
+  <div class="stat"><strong>80/20</strong><small>Owner / Platform</small></div>
+ </div>
+</section>
+
+<main>
+ <h2>THE GLOBAL ART WALL</h2>
+ <p class="muted">Select any tile to see its price and ownership.</p>
+ <div class="wall" id="wall"></div>
+
+ <section class="panel" id="details">
+  <h2>SELECT A TILE</h2>
+  <p class="muted">Choose a square on the wall to get started.</p>
+ </section>
+
+ <section class="panel">
+  <h2>OWNERSHIP HISTORY</h2>
+  <div id="history" class="muted">No transactions yet.</div>
+ </section>
+</main>
+
+<footer>
+ THE ART WALL · A WORLDWIDE CANVAS<br>
+ Demonstration website · Real payments not yet enabled.
+</footer>
+
+<script>
+const tiles=[];
+let selected=null;
+let transactions=[];
+
+for(let i=1;i<=100;i++){
+ tiles.push({
+  id:i,
+  owner:null,
+  price:5,
+  artwork:null,
+  history:[]
+ });
+}
+
+const wall=document.getElementById("wall");
+const details=document.getElementById("details");
+
+function money(n){return "$"+n.toFixed(2)}
+
+function minPrice(t){
+ return t.owner ? Math.ceil(t.price*1.1*100)/100 : 5;
+}
+
+function renderWall(){
+ wall.innerHTML="";
+ tiles.forEach(t=>{
+  const el=document.createElement("div");
+  el.className="tile"+(t.owner?" owned":"")+
+   (selected===t.id?" selected":"");
+  if(t.artwork){
+   const img=document.createElement("img");
+   img.src=t.artwork;
+   el.appendChild(img);
+  }else{
+   el.textContent=t.owner?"ART":"+"+t.id;
+  }
+  el.title="Tile #"+t.id+" · "+(t.owner||"Available");
+  el.onclick=()=>selectTile(t.id);
+  wall.appendChild(el);
+ });
+}
+
+function selectTile(id){
+ selected=id;
+ renderWall();
+ renderDetails();
+}
+
+function renderDetails(){
+ const t=tiles.find(x=>x.id===selected);
+ if(!t)return;
+
+ const minimum=minPrice(t);
+
+ details.innerHTML=`
+  <h2>TILE #${t.id}</h2>
+  <p class="muted">Current owner: ${t.owner||"Available"}</p>
+  <div class="price">${t.owner?money(t.price):"Available"}</div>
+  <p class="muted">Minimum purchase: ${money(minimum)}</p>
+  <label>Your display name</label>
+  <input id="buyer" placeholder="Enter your name">
+  <label>Your offer (USD)</label>
+  <input id="offer" type="number" min="${minimum}" step=".01" value="${minimum.toFixed(2)}">
+  <label>Upload your artwork</label>
+  <input id="art" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+  <img id="preview" class="preview">
+  <div class="muted" id="split"></div>
+  <button id="purchase">SIMULATE PURCHASE</button>
+  <p class="muted">Demo only. No actual money is charged.</p>
+ `;
+
+ const offer=document.getElementById("offer");
+ const split=document.getElementById("split");
+ const purchase=document.getElementById("purchase");
+
+ function update(){
+  const n=Number(offer.value);
+  const valid=Number.isFinite(n)&&n>=minimum&&n<=1000000;
+  split.textContent=valid&&t.owner?
+   "Previous owner: "+money(n*.8)+" · Platform: "+money(n*.2):
+   "Enter an offer of at least "+money(minimum);
+  purchase.disabled=!valid;
+ }
+ offer.oninput=update;
+ update();
+
+ let artwork=null;
+ document.getElementById("art").onchange=e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  if(file.size>5*1024*1024){
+   alert("Please choose an image under 5 MB.");
+   e.target.value="";
+   return;
+  }
+  const reader=new FileReader();
+  reader.onload=()=>{
+   artwork=reader.result;
+   const p=document.getElementById("preview");
+   p.src=artwork;p.style.display="block";
+  };
+  reader.readAsDataURL(file);
+ };
+
+ purchase.onclick=()=>{
+  const buyer=document.getElementById("buyer").value.trim();
+  const amount=Number(offer.value);
+  if(!buyer){alert("Enter your name.");return;}
+  if(!Number.isFinite(amount)||amount<minPrice(t)){
+   alert("Your offer is too low.");return;
+  }
+  if(!artwork){alert("Upload your artwork first.");return;}
+
+  const oldOwner=t.owner;
+  const oldPrice=t.price;
+
+  if(oldOwner){
+   transactions.unshift({
+    tile:t.id,
+    from:oldOwner,
+    to:buyer,
+    price:amount,
+    payout:amount*.8,
+    fee:amount*.2
+   });
+  }else{
+   transactions.unshift({
+    tile:t.id,
+    from:"Platform",
+    to:buyer,
+    price:amount,
+    payout:0,
+    fee:amount
+   });
+  }
+
+  t.owner=buyer;
+  t.price=amount;
+  t.artwork=artwork;
+  t.history.unshift({
+   owner:buyer,
+   price:amount,
+   date:new Date().toLocaleString()
+  });
+
+  alert("DEMO PURCHASE COMPLETE! Tile #"+t.id+
+   " now belongs to "+buyer+".");
+  renderWall();
+  renderDetails();
+  renderHistory();
+ };
+}
+
+function renderHistory(){
+ const el=document.getElementById("history");
+ if(!transactions.length){
+  el.textContent="No transactions yet.";return;
+ }
+ el.innerHTML="";
+ transactions.forEach(x=>{
+  const row=document.createElement("div");
+  row.className="history";
+  row.textContent="Tile #"+x.tile+" · "+x.from+" → "+
+   x.to+" · "+money(x.price)+
+   " · Previous owner payout: "+money(x.payout);
+  el.appendChild(row);
+ });
+}
+
+renderWall();
+</script>
+</body>
+</html>
